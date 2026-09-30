@@ -1,37 +1,9 @@
+"""PyTorch model builders, editable by model proposals.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Constructors accept input_size and model-specific arguments. forward(x) receives
+(batch, lookback, input_size) and returns one prediction per sample. Keep data
+loading, training loops, and output handling outside this module.
+"""
 from __future__ import annotations
 
 import torch
@@ -118,7 +90,7 @@ MODEL_REGISTRY = {
 
 
 def build_model(cfg: dict, input_size: int, lookback: int) -> nn.Module:
-
+    """Instantiate the selected DL model."""
     model_cfg = cfg["model"]
     family = model_cfg["family"].lower()
     kwargs = dict(model_cfg.get("kwargs", {}))

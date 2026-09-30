@@ -1,38 +1,8 @@
+"""Unified entry point for ML and DL experiments.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Select the backend through configuration while preserving the shared dataset,
+split, and prediction contracts. This runner is not editable by model proposals.
+"""
 from __future__ import annotations
 
 import argparse

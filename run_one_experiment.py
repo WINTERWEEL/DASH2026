@@ -1,7 +1,5 @@
-
-
-from qagent.cli.run import *
-from qagent.cli.run import main
+from dash.cli.run import *
+from dash.cli.run import main
 
 
 if __name__ == "__main__":

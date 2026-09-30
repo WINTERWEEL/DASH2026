@@ -1,14 +1,8 @@
+"""Shared data loading and alignment for both experiment backends.
 
-
-
-
-
-
-
-
-
-
-
+ML models receive flattened lagged features; DL models receive rolling windows.
+Keep row alignment, date handling, and output schemas consistent across backends.
+"""
 from __future__ import annotations
 
 import logging
@@ -73,7 +67,7 @@ def _cross_sectional_standardise(x_frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def load_aligned_frames(cfg: dict) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-
+    """Load x / y / w parquet files and return aligned frames on a common index."""
     ds_cfg = cfg["dataset"]
     logger.info("Loading x from %s", ds_cfg["x_path"])
     x_raw = _normalise_date_index(pd.read_parquet(ds_cfg["x_path"]))
@@ -132,7 +126,7 @@ def _flatten_lookback(
 
 
 def load_tabular_dataset(cfg: dict) -> TabularDataset:
-
+    """Build flattened features for sklearn-like backends."""
     ds_cfg = cfg["dataset"]
     x_raw, y_raw, w_raw = load_aligned_frames(cfg)
     lookback = ds_cfg.get("lookback_window", 10)
@@ -148,7 +142,7 @@ def load_tabular_dataset(cfg: dict) -> TabularDataset:
 
 
 def load_window_dataset(cfg: dict) -> WindowDataset:
-
+    """Build rolling windows for torch-like sequence backends."""
     ds_cfg = cfg["dataset"]
     lookback = ds_cfg.get("lookback_window", 10)
     dilation = ds_cfg.get("dilation", 1)
@@ -211,5 +205,5 @@ def load_window_dataset(cfg: dict) -> WindowDataset:
 
 
 def filter_by_range(dates: np.ndarray, start: int, end: int) -> np.ndarray:
-
+    """Return boolean mask for dates in [start, end]."""
     return (dates >= start) & (dates <= end)

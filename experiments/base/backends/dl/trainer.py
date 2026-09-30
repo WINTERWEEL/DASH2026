@@ -1,15 +1,8 @@
+"""Train and evaluate DL models on the configured splits.
 
-
-
-
-
-
-
-
-
-
-
-
+This trainer is fixed infrastructure. Model proposals edit model.py, loss.py,
+or the experiment configuration.
+"""
 from __future__ import annotations
 
 import logging
@@ -33,7 +26,7 @@ Y_TRAIN_CLIP_HIGH = 0.3
 
 
 class TimeSeriesDataset(Dataset):
-
+    """One sample corresponds to one (stock, date) pair."""
 
     def __init__(
         self,
@@ -178,7 +171,7 @@ def _build_split_datasets(window_data, split_cfg: dict) -> Dict[str, TimeSeriesD
 
 
 def run_backend(cfg: dict) -> Dict[str, Any]:
-
+    """Run the full experiment using the DL backend."""
     trainer_cfg = cfg.get("trainer", {})
     outdir = trainer_cfg.get("outdir", cfg.get("outdir", "output"))
     os.makedirs(outdir, exist_ok=True)

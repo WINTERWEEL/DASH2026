@@ -1,0 +1,132 @@
+{
+  "IC": {
+    "tags": [
+      "predictive_power",
+      "information_coefficient",
+      "default"
+    ],
+    "description": "Mean daily cross-sectional weighted Pearson information coefficient between yhat and y on valid samples.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    required = {\"yhat\", \"y\", \"w\"}\n    if not required.issubset(df.columns):\n        return np.nan\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    values = []\n    for _, group in df.groupby(level=group_level):\n        value = weighted_ic(\n            group[\"yhat\"].to_numpy(),\n            group[\"y\"].to_numpy(),\n            group[\"w\"].to_numpy(),\n        )\n        if np.isfinite(value):\n            values.append(float(value))\n    if not values:\n        return np.nan\n    return float(time_mean(np.asarray(values, dtype=float)))",
+    "whether_default": true
+  },
+  "Rank IC": {
+    "tags": [
+      "predictive_power",
+      "rank_information_coefficient",
+      "default"
+    ],
+    "description": "Mean daily cross-sectional weighted rank information coefficient between yhat and y on valid samples.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    required = {\"yhat\", \"y\", \"w\"}\n    if not required.issubset(df.columns):\n        return np.nan\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    values = []\n    for _, group in df.groupby(level=group_level):\n        value = weighted_rank_ic(\n            group[\"yhat\"].to_numpy(),\n            group[\"y\"].to_numpy(),\n            group[\"w\"].to_numpy(),\n        )\n        if np.isfinite(value):\n            values.append(float(value))\n    if not values:\n        return np.nan\n    return float(time_mean(np.asarray(values, dtype=float)))",
+    "whether_default": true
+  },
+  "MSE": {
+    "tags": [
+      "prediction_error",
+      "loss",
+      "default"
+    ],
+    "description": "Weighted mean squared error between yhat and y on valid samples.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    required = {\"yhat\", \"y\", \"w\"}\n    if not required.issubset(df.columns):\n        return np.nan\n    yhat = pd.to_numeric(df[\"yhat\"], errors=\"coerce\").to_numpy(dtype=float)\n    y = pd.to_numeric(df[\"y\"], errors=\"coerce\").to_numpy(dtype=float)\n    w = pd.to_numeric(df[\"w\"], errors=\"coerce\").to_numpy(dtype=float)\n    mask = (w > 0) & np.isfinite(yhat) & np.isfinite(y)\n    if mask.sum() == 0 or float(w[mask].sum()) <= 0:\n        return np.nan\n    return float(np.average((yhat[mask] - y[mask]) ** 2, weights=w[mask]))",
+    "whether_default": true
+  },
+  "Mean": {
+    "tags": [
+      "distribution",
+      "bias",
+      "default"
+    ],
+    "description": "Weighted means of yhat, y, and residual yhat minus y on valid samples.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    required = {\"yhat\", \"y\", \"w\"}\n    if not required.issubset(df.columns):\n        return {\"mean_yhat\": np.nan, \"mean_y\": np.nan, \"mean_residual\": np.nan}\n    yhat = pd.to_numeric(df[\"yhat\"], errors=\"coerce\").to_numpy(dtype=float)\n    y = pd.to_numeric(df[\"y\"], errors=\"coerce\").to_numpy(dtype=float)\n    w = pd.to_numeric(df[\"w\"], errors=\"coerce\").to_numpy(dtype=float)\n    mask = (w > 0) & np.isfinite(yhat) & np.isfinite(y)\n    if mask.sum() == 0 or float(w[mask].sum()) <= 0:\n        return {\"mean_yhat\": np.nan, \"mean_y\": np.nan, \"mean_residual\": np.nan}\n    mean_yhat = float(np.average(yhat[mask], weights=w[mask]))\n    mean_y = float(np.average(y[mask], weights=w[mask]))\n    return {\n        \"mean_yhat\": mean_yhat,\n        \"mean_y\": mean_y,\n        \"mean_residual\": float(mean_yhat - mean_y),\n    }",
+    "whether_default": true
+  },
+  "ICIR": {
+    "tags": [
+      "predictive_power",
+      "information_ratio",
+      "default"
+    ],
+    "description": "Information ratio of the daily cross-sectional weighted Pearson IC time series.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    required = {\"yhat\", \"y\", \"w\"}\n    if not required.issubset(df.columns):\n        return np.nan\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    values = []\n    for _, group in df.groupby(level=group_level):\n        value = weighted_ic(\n            group[\"yhat\"].to_numpy(),\n            group[\"y\"].to_numpy(),\n            group[\"w\"].to_numpy(),\n        )\n        if np.isfinite(value):\n            values.append(float(value))\n    if len(values) < 2:\n        return np.nan\n    return float(time_ir(np.asarray(values, dtype=float)))",
+    "whether_default": true
+  },
+  "Rank ICIR": {
+    "tags": [
+      "predictive_power",
+      "rank_information_ratio",
+      "default"
+    ],
+    "description": "Information ratio of the daily cross-sectional weighted rank IC time series.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    required = {\"yhat\", \"y\", \"w\"}\n    if not required.issubset(df.columns):\n        return np.nan\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    values = []\n    for _, group in df.groupby(level=group_level):\n        value = weighted_rank_ic(\n            group[\"yhat\"].to_numpy(),\n            group[\"y\"].to_numpy(),\n            group[\"w\"].to_numpy(),\n        )\n        if np.isfinite(value):\n            values.append(float(value))\n    if len(values) < 2:\n        return np.nan\n    return float(time_ir(np.asarray(values, dtype=float)))",
+    "whether_default": true
+  },
+  "Rank IC Significance": {
+    "tags": [
+      "predictive_power",
+      "rank_information_coefficient",
+      "statistical_significance"
+    ],
+    "description": "Scope-local significance diagnostics for the daily cross-sectional weighted RankIC series, including its mean, standard deviation, t-statistic, and positive-day ratio.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    required = {\"yhat\", \"y\", \"w\"}\n    if not required.issubset(df.columns):\n        raise ValueError(\"Rank IC Significance: insufficient valid data in the requested scope.\")\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    values = []\n    for _, group in df.groupby(level=group_level):\n        value = weighted_rank_ic(group[\"yhat\"].to_numpy(), group[\"y\"].to_numpy(), group[\"w\"].to_numpy())\n        if np.isfinite(value):\n            values.append(float(value))\n    arr = np.asarray(values, dtype=float)\n    if len(arr) < 2:\n        raise ValueError(\"Rank IC Significance: insufficient valid data in the requested scope.\")\n    std = float(np.std(arr, ddof=0))\n    tstat = float(np.mean(arr) / (std / np.sqrt(len(arr)))) if std > 0 else np.nan\n    return {\"rankic_mean\": float(np.mean(arr)), \"rankic_std\": std, \"rankic_tstat\": tstat, \"rankic_positive_ratio\": float(np.mean(arr > 0)), \"n_days\": float(len(arr))}",
+    "whether_default": false
+  },
+  "Target Cross-Sectional Distribution": {
+    "tags": [
+      "target_distribution",
+      "dispersion",
+      "data_quality"
+    ],
+    "description": "Scope-local daily cross-sectional distribution summary of the realized target y: average mean, standard deviation, skewness, kurtosis, and positive ratio.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    if not {\"y\", \"w\"}.issubset(df.columns):\n        raise ValueError(\"Target Cross-Sectional Distribution: insufficient valid data in the requested scope.\")\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    rows = []\n    for _, group in df.groupby(level=group_level):\n        y = pd.to_numeric(group[\"y\"], errors=\"coerce\")\n        w = pd.to_numeric(group[\"w\"], errors=\"coerce\")\n        y = y[(w > 0) & y.notna()]\n        if len(y) < 4:\n            continue\n        rows.append((float(y.mean()), float(y.std(ddof=0)), float(y.skew()), float(y.kurt()), float((y > 0).mean())))\n    if not rows:\n        raise ValueError(\"Target Cross-Sectional Distribution: insufficient valid data in the requested scope.\")\n    arr = np.asarray(rows, dtype=float)\n    return {\"target_cs_mean\": float(np.nanmean(arr[:, 0])), \"target_cs_std\": float(np.nanmean(arr[:, 1])), \"target_cs_skew\": float(np.nanmean(arr[:, 2])), \"target_cs_kurtosis\": float(np.nanmean(arr[:, 3])), \"target_positive_ratio\": float(np.nanmean(arr[:, 4]))}",
+    "whether_default": false
+  },
+  "Prediction-Target Distribution Comparison": {
+    "tags": [
+      "prediction_distribution",
+      "target_distribution",
+      "calibration"
+    ],
+    "description": "Scope-local comparison of daily cross-sectional yhat and y distributions, including their dispersion ratio, mean difference, skew difference, and positive-ratio difference.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    required = {\"yhat\", \"y\", \"w\"}\n    if not required.issubset(df.columns):\n        raise ValueError(\"Prediction-target distribution comparison: insufficient valid data in the requested scope.\")\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    rows = []\n    for _, group in df.groupby(level=group_level):\n        frame = group[[\"yhat\", \"y\", \"w\"]].apply(pd.to_numeric, errors=\"coerce\").dropna()\n        frame = frame[frame[\"w\"] > 0]\n        if len(frame) < 3:\n            continue\n        p, y = frame[\"yhat\"], frame[\"y\"]\n        rows.append((float(p.std(ddof=0)), float(y.std(ddof=0)), float(p.mean() - y.mean()), float(p.skew() - y.skew()), float((p > 0).mean() - (y > 0).mean())))\n    if not rows:\n        raise ValueError(\"Prediction-target distribution comparison: insufficient valid data in the requested scope.\")\n    arr = np.asarray(rows, dtype=float)\n    p_std = float(np.nanmean(arr[:, 0])); y_std = float(np.nanmean(arr[:, 1]))\n    return {\"prediction_cs_std\": p_std, \"target_cs_std\": y_std, \"prediction_target_std_ratio\": float(p_std / y_std) if y_std > 0 else np.nan, \"mean_difference\": float(np.nanmean(arr[:, 2])), \"skew_difference\": float(np.nanmean(arr[:, 3])), \"positive_ratio_difference\": float(np.nanmean(arr[:, 4]))}",
+    "whether_default": false
+  },
+  "Feature Cross-Sectional Dispersion": {
+    "tags": [
+      "feature_health",
+      "dispersion",
+      "data_quality"
+    ],
+    "description": "Scope-local aggregate cross-sectional dispersion of all requested feature columns; feature columns are discovered from the provided dataframe instead of hard-coded.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    reserved = {\"y\", \"yhat\", \"w\"}\n    features = [c for c in df.columns if c not in reserved and pd.api.types.is_numeric_dtype(df[c])]\n    if not features:\n        raise ValueError(\"Feature Cross-Sectional Dispersion: insufficient valid data in the requested scope.\")\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    frame = df.loc[pd.to_numeric(df[\"w\"], errors=\"coerce\") > 0, features] if \"w\" in df.columns else df[features]\n    daily_std = frame.groupby(level=group_level).std(ddof=0)\n    per_feature = daily_std.mean(axis=0, skipna=True).replace([np.inf, -np.inf], np.nan).dropna()\n    if len(per_feature) != len(features):\n        raise ValueError(\"Feature Cross-Sectional Dispersion: insufficient valid data in the requested scope.\")\n    return {\"feature_count\": float(len(per_feature)), \"mean_feature_cs_std\": float(per_feature.mean()), \"min_feature_cs_std\": float(per_feature.min()), \"max_feature_cs_std\": float(per_feature.max()), \"near_constant_fraction\": float((per_feature <= 1e-12).mean())}",
+    "whether_default": false
+  },
+  "Feature-Target Cross-Sectional Correlation": {
+    "tags": [
+      "feature_signal",
+      "correlation",
+      "input_vs_target"
+    ],
+    "description": "Scope-local aggregate signal strength of requested feature columns, measured by each feature's mean absolute daily weighted cross-sectional correlation with y.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    reserved = {\"y\", \"yhat\", \"w\"}\n    features = [c for c in df.columns if c not in reserved and pd.api.types.is_numeric_dtype(df[c])]\n    if not features or not {\"y\", \"w\"}.issubset(df.columns):\n        raise ValueError(\"Feature-target correlation requires numeric features, y, and w.\")\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    per_feature = []\n    for feature in features:\n        values = []\n        for _, group in df.groupby(level=group_level):\n            value = weighted_corr(group[feature].to_numpy(), group[\"y\"].to_numpy(), group[\"w\"].to_numpy())\n            if np.isfinite(value):\n                values.append(abs(float(value)))\n        if not values:\n            raise ValueError(\"Feature-target correlation is unavailable for \" + str(feature) + \": no finite daily correlations (missing data, zero weights, or zero variance).\")\n        per_feature.append(float(np.mean(values)))\n    return {\"feature_count\": float(len(per_feature)), \"mean_abs_feature_target_corr\": float(np.mean(per_feature)), \"max_abs_feature_target_corr\": float(np.max(per_feature))}",
+    "whether_default": false
+  },
+  "Feature Missingness and Degeneracy": {
+    "tags": [
+      "feature_health",
+      "missingness",
+      "data_quality"
+    ],
+    "description": "Scope-local aggregate missing-value, zero-value, and near-constant rates across all requested numeric feature columns.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    reserved = {\"y\", \"yhat\", \"w\"}\n    features = [c for c in df.columns if c not in reserved and pd.api.types.is_numeric_dtype(df[c])]\n    if not features:\n        raise ValueError(\"Feature Missingness and Degeneracy: insufficient valid data in the requested scope.\")\n    frame = df[features].apply(pd.to_numeric, errors=\"coerce\")\n    missing = frame.isna().mean(axis=0)\n    zero = frame.eq(0).mean(axis=0)\n    nunique = frame.nunique(dropna=True)\n    return {\"feature_count\": float(len(features)), \"mean_missing_ratio\": float(missing.mean()), \"max_missing_ratio\": float(missing.max()), \"mean_zero_ratio\": float(zero.mean()), \"near_constant_fraction\": float((nunique <= 1).mean())}",
+    "whether_default": false
+  },
+  "Feature-Prediction Cross-Sectional Correlation": {
+    "tags": [
+      "feature_importance",
+      "prediction_dependence",
+      "correlation"
+    ],
+    "description": "Scope-local model-dependence proxy using each requested feature's mean absolute daily weighted cross-sectional correlation with yhat.",
+    "expression": "def compute_metric(df: pd.DataFrame):\n    reserved = {\"y\", \"yhat\", \"w\"}\n    features = [c for c in df.columns if c not in reserved and pd.api.types.is_numeric_dtype(df[c])]\n    if not features or not {\"yhat\", \"w\"}.issubset(df.columns):\n        raise ValueError(\"Feature-prediction correlation requires numeric features, yhat, and w.\")\n    group_level = \"date\" if isinstance(df.index, pd.MultiIndex) and \"date\" in df.index.names else 0\n    per_feature = []\n    for feature in features:\n        values = []\n        for _, group in df.groupby(level=group_level):\n            value = weighted_corr(group[feature].to_numpy(), group[\"yhat\"].to_numpy(), group[\"w\"].to_numpy())\n            if np.isfinite(value):\n                values.append(abs(float(value)))\n        if not values:\n            raise ValueError(\"Feature-prediction correlation is unavailable for \" + str(feature) + \": no finite daily correlations (missing data, zero weights, or zero variance).\")\n        per_feature.append(float(np.mean(values)))\n    total = float(np.sum(per_feature))\n    return {\"feature_count\": float(len(per_feature)), \"mean_abs_feature_prediction_corr\": float(np.mean(per_feature)), \"max_abs_feature_prediction_corr\": float(np.max(per_feature)), \"correlation_concentration\": float(np.max(per_feature) / total) if total > 0 else np.nan}",
+    "whether_default": false
+  }
+}

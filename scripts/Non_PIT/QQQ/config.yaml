@@ -1,0 +1,180 @@
+Experiment:
+  output_dir: ./outputs/qqq_non_pit
+  config_path: ./experiments/base/config.yaml
+  code_path: ./experiments/base
+  max_iterations: 8
+  resume: false
+  solution_type:
+  - M
+  - M
+  - M
+  - M
+  - M
+  - M
+  - M
+  - M
+  use_wandb: false
+  whether_count_token: true
+  max_parallel_threads: 1
+Metric_Schema:
+  use_w: true
+  min_obs_per_day: 10
+  top_frac: 0.1
+  eps: 1.0e-12
+  alpha_strength_weight: 1.0
+  alpha_purity_weight: 1.0
+  alpha_robustness_weight: 0.2
+  alpha_generalization_weight: 0.05
+Docker:
+  image: dash:latest
+  cpus: 4
+  memory: 8g
+  gpus: 1
+  shm_size: 8g
+  volumes: []
+LLM:
+  model: gpt-4.1
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 20000
+  timeout: 300
+  retries: 3
+  retry_delay: 30
+  system_message: null
+  provider: openai
+  base_url: null
+  api_version: null
+  api_key: null
+FactorBase:
+  max_clusters: 100
+  max_factors_per_cluster: 100
+  ic_threshold: 0.01
+  corr_threshold: 0.7
+  factor_debugger_max_attempts: 2
+  factor_debugger_timeout_seconds: 300
+TransitionTree:
+  enable: true
+  n_metrics: 2
+  n_observations: 2
+  n_hypotheses: 2
+  merge: false
+  n_solutions: 2
+  whether_rank: true
+  whether_include_reasoning_in_rank: false
+  ranking_max_retries: 5
+  pending_solution_threshold: 2
+  reasoning_history_limit: 20
+  min_factors: 5
+  max_factors: 50
+  requested_metrics_policy: schema_first
+  verdict_decision_mode: llm
+MetricLibrary:
+  base_registry_path: ./dash/metrics/skill_registry.json
+  embedding_model: text-embedding-3-large
+  embedding_provider: openai
+  embedding_api_key: null
+  embedding_base_url: null
+  embedding_api_version: null
+  metric_eval_timeout_seconds: 30
+  metric_debugger_timeout_seconds: 30
+  metric_debugger_max_attempts: 3
+MAPElite:
+  map_elite_sample_k: 1
+  sample_frontier_k: 3
+  map_generalization_edges: [-1.8]
+  map_purity_edges: [-0.05]
+  map_robustness_edges: [-0.13]
+  map_strength_threshold: 0.02
+  map_diversity_threshold: -0.8
+  map_w_strength: 1.0
+  map_w_diversity: 0.01
+  map_temperature: 1.0
+  map_sample_with_probability: false
+  common_validation_early_stop: false
+whether_sample_split: true
+Variable Split Config:
+  num_variable_splits: 2
+  sample_date_range:
+  - 20150101
+  - 20181231
+  clip_date_range:
+  - 20050101
+  - 20181231
+  train_year: 10
+  valid_year: 1
+  min_variable_valid_start_separation_days: 183
+TASK PROTOCOL CONFIG:
+  dataset:
+    pit:
+      enabled: false
+    dilation: 1
+    lookback_window: 10
+    x_path: ./data/processed/QQQ1d/olhcv_parquet.parquet
+    y_path: ./data/processed/QQQ1d/beta_adjusted_return_parquet.parquet
+    w_path: ./data/processed/QQQ1d/w_parquet.parquet
+    index_path: ./data/processed/QQQ1d/qqq-1d.csv
+    data_range:
+    - 20050101
+    - 20251031
+    search_range:
+    - 20050101
+    - 20221231
+    evaluate_range:
+    - 20230105
+    - 20251031
+    splits:
+      search:
+        variable:
+        - train_range:
+          - 20050101
+          - 20141231
+          valid_range:
+          - 20150105
+          - 20161231
+        - train_range:
+          - 20070101
+          - 20161231
+          valid_range:
+          - 20170105
+          - 20181231
+        common:
+        - train_range:
+          - 20090101
+          - 20181231
+          valid_range:
+          - 20190105
+          - 20221231
+      evaluate:
+      - train_range:
+        - 20050101
+        - 20211231
+        valid_range:
+        - 20220105
+        - 20221231
+        test_range:
+        - 20230105
+        - 20231231
+      - train_range:
+        - 20050101
+        - 20221231
+        valid_range:
+        - 20230105
+        - 20231231
+        test_range:
+        - 20240105
+        - 20241231
+      - train_range:
+        - 20050101
+        - 20231231
+        valid_range:
+        - 20240105
+        - 20241231
+        test_range:
+        - 20250105
+        - 20251031
+TokenBudget:
+  checkpoints:
+  - 100000
+  - 200000
+  - 400000
+  search_stop_tokens: 500000

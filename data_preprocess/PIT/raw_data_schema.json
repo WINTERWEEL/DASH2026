@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "description": "Raw CRSP-style input contract for data_preprocess.PIT.pit_preprocess",
+  "directory_layout": [
+    "membership_id_links.csv.gz",
+    "prices_crsp_dsf.parquet",
+    "prices_crsp_ciz.parquet",
+    "prices_crsp_ciz_label_tail.parquet",
+    "benchmarks_crsp_dsf.parquet",
+    "benchmarks_crsp_ciz.parquet",
+    "benchmarks_crsp_ciz_label_tail.parquet"
+  ],
+  "schemas": {
+    "membership_id_links.csv.gz": {
+      "required_columns": {
+        "index_cohort": "string: NASDAQ-100 or S&P-500",
+        "permno": "integer-like stable CRSP security identifier",
+        "start_date": "date-like, inclusive membership start",
+        "end_date": "date-like, inclusive membership end",
+        "mapping_status": "string; only candidate_unique rows are admitted"
+      },
+      "optional_columns": {
+        "membership_identifier": "string",
+        "source_ticker": "string",
+        "mapping_method": "string",
+        "confidence": "number or string",
+        "validity_kind": "string"
+      }
+    },
+    "*_crsp_dsf.parquet": {
+      "required_columns": {
+        "permno": "integer-like",
+        "date": "date-like calendar date without an intraday timestamp",
+        "openprc": "number",
+        "askhi": "number",
+        "bidlo": "number",
+        "prc": "number",
+        "vol": "number",
+        "cfacpr": "non-zero numeric price adjustment factor",
+        "cfacshr": "non-zero numeric share adjustment factor"
+      }
+    },
+    "*_crsp_ciz*.parquet": {
+      "required_columns": {
+        "permno": "integer-like",
+        "dlycaldt": "date-like calendar date without an intraday timestamp",
+        "dlyopen": "number",
+        "dlyhigh": "number",
+        "dlylow": "number",
+        "dlyclose": "number",
+        "dlyvol": "number",
+        "dlyfacprc": "non-zero numeric price adjustment factor"
+      }
+    }
+  },
+  "benchmark_identifiers": {
+    "QQQ": "86755",
+    "SPY": "84398"
+  }
+}

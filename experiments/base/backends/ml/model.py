@@ -1,36 +1,8 @@
+"""Sklearn-compatible model builders, editable by model proposals.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Models must expose fit and predict; predictions contain one value per sample.
+Keep data loading, split selection, and output handling outside this module.
+"""
 from __future__ import annotations
 
 from typing import Any
@@ -73,7 +45,7 @@ MODEL_REGISTRY = {
 
 
 def build_model(cfg: dict) -> Any:
-
+    """Instantiate the selected ML model."""
     model_cfg = cfg["model"]
     family = model_cfg["family"].lower()
     kwargs = dict(model_cfg.get("kwargs", {}))

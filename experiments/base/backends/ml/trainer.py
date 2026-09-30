@@ -1,15 +1,8 @@
+"""Train and evaluate ML models on the configured splits.
 
-
-
-
-
-
-
-
-
-
-
-
+This trainer is fixed infrastructure. Model proposals edit model.py or the
+experiment configuration.
+"""
 from __future__ import annotations
 
 import logging
@@ -36,7 +29,7 @@ def transform_training_target(
     dates: np.ndarray,
     mode: str,
 ) -> np.ndarray:
-
+    """Transform labels within each date using only the supplied split."""
     normalized_mode = str(mode or "raw").strip().lower()
     target_array = np.asarray(target, dtype=np.float64).reshape(-1)
     weight_array = np.asarray(weight, dtype=np.float64).reshape(-1)
@@ -128,7 +121,7 @@ def _predict(model: Any, features: np.ndarray) -> np.ndarray:
 
 
 def run_backend(cfg: dict) -> Dict[str, Any]:
-
+    """Run the full experiment using the ML backend."""
     trainer_cfg = cfg.get("trainer", {})
     target_transform = str(trainer_cfg.get("target_transform", "raw")).lower()
     outdir = trainer_cfg.get("outdir", cfg.get("outdir", "output"))

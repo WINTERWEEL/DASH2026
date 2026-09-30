@@ -6,14 +6,31 @@ This repository contains the implementation and experimental code for DASH.
 
 ```text
 DASH/
-├── config.yaml
+├── data_preprocess/
+│   ├── Non_PIT/
+│   │   ├── preprocess.py
+│   │   ├── raw_data_schema.json
+│   │   └── README.md
+│   └── PIT/
+│       ├── pit_preprocess.py
+│       ├── raw_data_schema.json
+│       └── README.md
 ├── Dockerfile
 ├── requirement.txt
 ├── run_one_experiment.py
 ├── run_one_experiment_from_config.py
+├── scripts/
+│   ├── PIT/
+│   │   ├── QQQ/config.yaml
+│   │   └── SPY/config.yaml
+│   ├── Non_PIT/
+│   │   ├── QQQ/config.yaml
+│   │   ├── SPY/config.yaml
+│   │   └── crypto/config.yaml
+│   └── README.md
 ├── experiments/
 │   └── base/
-└── qagent/
+└── dash/
     ├── cli/
     ├── core/
     ├── data/
@@ -23,10 +40,12 @@ DASH/
     └── search/
 ```
 
-- `config.yaml` defines the experiment, data paths, model provider, search settings, and output directory.
+- `data_preprocess/` contains data preprocessing scripts.
 - `experiments/base/` contains the base training and evaluation pipeline.
-- `qagent/` contains the DASH search, execution, data, LLM, and metric components.
+- `dash/` contains the DASH search, execution, data, LLM, and metric components. See [`dash/README.md`](dash/README.md) for the purpose of each file.
+- `scripts/` contains standalone configurations for each universe. See [`scripts/README.md`](scripts/README.md) for their paths and run commands.
 - `Dockerfile` defines the experiment execution environment.
+
 
 ## Run
 
@@ -36,24 +55,12 @@ From the repository root, install the Python dependencies and build the configur
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirement.txt
-docker build -t qagent:latest .
+docker build -t dash:latest .
 ```
 
-Before running, update the dataset paths under `TASK PROTOCOL CONFIG` in `config.yaml` and set the API credential required by the selected LLM provider. The default configuration uses OpenAI:
+Preprocess the data as described in [scripts/README.md](scripts/README.md), then run a matching config:
 
 ```bash
 export OPENAI_API_KEY=<your-api-key>
-python -m qagent.cli.run_from_config config.yaml
-```
-
-The equivalent launcher is:
-
-```bash
-python run_one_experiment_from_config.py config.yaml
-```
-
-Command-line arguments can override values loaded from `config.yaml`. For example:
-
-```bash
-python -m qagent.cli.run_from_config config.yaml --output_dir ./outputs/run_01
+python -m dash.cli.run_from_config scripts/PIT/QQQ/config.yaml
 ```

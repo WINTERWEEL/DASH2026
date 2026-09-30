@@ -1,24 +1,7 @@
+"""Differentiable losses, editable by model proposals.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Each loss follows loss_fn(y_pred, y_true, weight) and returns a scalar tensor.
+"""
 from __future__ import annotations
 
 import torch
@@ -31,7 +14,7 @@ def mse_loss(y_pred: torch.Tensor, y_true: torch.Tensor, weight: torch.Tensor) -
 
 
 def ic_loss(y_pred: torch.Tensor, y_true: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
-
+    """Negative Pearson correlation, used as a minimisation objective."""
     mask = weight.squeeze() > 0
     if mask.sum() < 30:
         return mse_loss( y_pred, y_true, weight)

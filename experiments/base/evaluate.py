@@ -1,13 +1,8 @@
+"""Shared prediction export and evaluation.
 
-
-
-
-
-
-
-
-
-
+Export predictions for all rows. Apply sample weights only when aggregating
+metrics. These interfaces stay fixed across model proposals.
+"""
 from __future__ import annotations
 
 import os
@@ -27,7 +22,7 @@ def compute_metrics(
     dates: np.ndarray,
     stocks: np.ndarray,
 ) -> Dict[str, Optional[float]]:
-
+    """Compute daily IC / Rank-IC / ICIR. Prediction rows are not filtered here; only metric aggregation uses weight == 1."""
     df = pd.DataFrame(
         {
             "date": dates,
@@ -79,7 +74,7 @@ def save_predictions(
     stocks: np.ndarray,
     out_dir: str,
 ) -> None:
-
+    """Save one prediction CSV per date."""
     os.makedirs(out_dir, exist_ok=True)
     df = pd.DataFrame(
         {

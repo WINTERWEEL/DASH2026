@@ -1,0 +1,42 @@
+{
+  "format_version": 1,
+  "description": "Raw CSV contract for data_preprocess.Non_PIT.preprocess",
+  "asset_directory": {
+    "filename_pattern": "<asset>-1d.csv",
+    "stock_code_source": "Uppercase <asset> portion of the filename",
+    "required_columns": {
+      "datetime": "Pandas-parseable timestamp",
+      "open": "Numeric or null",
+      "high": "Numeric or null",
+      "low": "Numeric or null",
+      "close": "Numeric or null",
+      "volume": "Numeric or null"
+    },
+    "optional_columns": {
+      "symbol": "Provider-specific symbol; not used as stock_code"
+    }
+  },
+  "benchmark_csv": {
+    "schema": "Same columns as an asset CSV",
+    "qqq1d": "Separate QQQ daily CSV supplied with --benchmark-file",
+    "spy1d": "Separate SPY daily CSV supplied with --benchmark-file",
+    "crypto1d": "Defaults to btc-1d.csv inside the asset directory"
+  },
+  "dataset_presets": {
+    "qqq1d": {
+      "calendar": "Business days",
+      "default_date_range": ["2005-01-01", "2025-10-31"],
+      "benchmark": "QQQ"
+    },
+    "spy1d": {
+      "calendar": "Business days",
+      "default_date_range": ["2000-07-01", "2025-10-31"],
+      "benchmark": "SPY"
+    },
+    "crypto1d": {
+      "calendar": "All calendar days",
+      "default_date_range": ["2020-01-01", "2025-10-20"],
+      "benchmark": "BTC"
+    }
+  }
+}

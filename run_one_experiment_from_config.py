@@ -1,7 +1,5 @@
-
-
-from qagent.cli.run_from_config import *
-from qagent.cli.run_from_config import main
+from dash.cli.run_from_config import *
+from dash.cli.run_from_config import main
 
 
 if __name__ == "__main__":

@@ -1,26 +1,26 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+# Unified experiment config.
+#
+# LLM EDITING RULES
+# -----------------
+# Only the following experiment files are editable by the LLM:
+# - config.yaml
+# - backends/ml/model.py
+# - backends/dl/model.py
+# - backends/dl/loss.py
+# Any proposed change outside that allowlist must be treated as a failed edit attempt.
+# 1. Choose exactly one backend: `ml` or `dl`
+# 2. Then choose a model family that belongs to that backend
+# 3. If you switch backend, keep the config coherent end-to-end
+# 4. Prefer changing `model.family`, `model.kwargs`, and `trainer` knobs first
+# 5. Do not change dataset paths or split dates unless the human explicitly asks
+#
+# Note: train-label transformation is implemented in fixed backend trainer code.
 
 backend: ml
 
 model:
-
-
+  # ML families: xgboost, lightgbm, ridge, linear
+  # DL families: gru, lstm, mlp, transformer
   family: xgboost
   kwargs:
     max_depth: 3
@@ -34,9 +34,9 @@ model:
     early_stopping_rounds: 10
 
 trainer:
-
+  # Training-label representation: raw, cs_rank, or cs_zscore.
   target_transform: raw
-
+  # DL-only knobs. They are ignored by the ML backend.
   batch_size: 4096
   device_id: "0"
   loss_fn: icloss
