@@ -1,8 +1,22 @@
 # Point-in-time data preprocessing
 
+## Data Resources
+
+Historical index membership lists were obtained from the following GitHub
+repositories:
+
+- S&P 500: [fja05680/sp500](https://github.com/fja05680/sp500).
+- Nasdaq-100: [unliftedq/index-constitution](https://github.com/unliftedq/index-constitution),
+  using `history/nasdaq100.csv`.
+
+Historical market price and volume data were downloaded through the TradingView
+API.
+
+## Overview
+
 This directory converts a CRSP-style raw equity bundle into the sparse
 point-in-time (PIT) dataset consumed by DASH. Raw market data is not included
-because it may be subject to the data provider's license.
+because it is subject to the data provider's license.
 
 ## Raw data format
 

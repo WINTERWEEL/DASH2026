@@ -1,10 +1,16 @@
 # Non-PIT preprocessing
 
-This directory converts the original per-asset daily CSV files directly into
-the three parquet files consumed by DASH. It supports `QQQ1d`, `SPY1d`, and
-`crypto1d`.
+## Data Resources
 
-This pipeline does not apply dated historical index membership.
+The fixed asset universes are provided as TXT files in [`Universe/`](Universe/):
+
+- QQQ/NASDAQ: [`Universe/QQQ.txt`](Universe/QQQ.txt)
+- SPY: [`Universe/SPY.txt`](Universe/SPY.txt)
+- crypto: [`Universe/crypto.txt`](Universe/crypto.txt)
+
+Historical daily open, high, low, close, and volume (OHLCV) data were downloaded
+from TradingView through its API.
+
 
 ## Raw data format
 

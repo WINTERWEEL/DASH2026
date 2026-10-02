@@ -2,6 +2,9 @@
 
 This repository contains the implementation and experimental code for DASH.
 
+The `QQQ` dataset name used in the code and configurations corresponds to the
+NASDAQ-100 dataset in the paper.
+
 ## Repository structure
 
 ```text
