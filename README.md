@@ -2,8 +2,6 @@
 
 This repository contains the implementation and experimental code for DASH.
 
-The `QQQ` dataset name used in the code and configurations corresponds to the
-NASDAQ-100 dataset in the paper.
 
 ## Repository structure
 
@@ -67,3 +65,6 @@ Preprocess the data as described in [scripts/README.md](scripts/README.md), then
 export OPENAI_API_KEY=<your-api-key>
 python -m dash.cli.run_from_config scripts/PIT/QQQ/config.yaml
 ```
+
+*The `QQQ` dataset name used in the code and configurations corresponds to the
+NASDAQ-100 dataset in the paper.
