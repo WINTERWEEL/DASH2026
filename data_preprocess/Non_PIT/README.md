@@ -31,10 +31,6 @@ datetime,symbol,open,high,low,close,volume
 2024-01-02 09:30:00,EXCHANGE:ASSET,100.0,102.0,99.0,101.0,1000000
 ```
 
-The `symbol` column is optional and is not used as `stock_code`. OHLCV fields
-are converted to numeric values; invalid or missing observations remain null in
-the feature parquet.
-
 
 ## Install
 
@@ -79,14 +75,9 @@ python -m data_preprocess.Non_PIT.preprocess \
   --output-dir ./data/processed/crypto1d
 ```
 
-The crypto1d default range is 2020-01-01 through 2025-10-20. Its source files
-use 19:00 or 20:00 New York display times for UTC-midnight bars. The converter
-maps both forms to the correct UTC calendar date before building the daily
-panel, so observations from both daylight-saving periods are retained.
 
-Use `--start-date` and `--end-date` to override any preset. Existing outputs are
-not replaced unless `--overwrite` is passed. Run the following for all options:
 
+Use `--start-date` and `--end-date` to override any preset.
 ```bash
 python -m data_preprocess.Non_PIT.preprocess --help
 ```
@@ -111,9 +102,6 @@ MultiIndex:
 - `beta_adjusted_return_parquet.parquet`: beta-adjusted `return5`;
 - `w_parquet.parquet`: binary target-validity flag `w`.
 
-The output is a complete date-by-asset panel. Missing pre-listing or unavailable
-OHLCV rows remain null. Invalid labels are stored as `return5=0` with `w=0`.
-The normalized benchmark CSV is suitable for `dataset.index_path` in DASH.
 
 ## Target calculation
 
