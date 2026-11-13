@@ -10,13 +10,15 @@ from typing import Any, List, Optional, Union, Tuple, Dict
 from pathlib import Path
 import numpy as np
 
+from experiments.base.label_boundary import label_horizon, load_label_availability, mask_labels_at_cutoff
+
 from dash.metrics.metric_schema import round_metric_schema, round_metric_value
 from dash.data.panel import read_prediction_csv
 
 
 logger = logging.getLogger(__name__)
 
-_FACTOR_INPUT_CACHE_VERSION = 1
+_FACTOR_INPUT_CACHE_VERSION = 2
 _FACTOR_INPUT_CACHE_FILES = {
     "train_df": "train_features.parquet",
     "inference_df": "inference_features.parquet",
@@ -311,6 +313,7 @@ def _factor_input_source_signature(
     search_range: List[int],
     evaluate_range: List[int],
     index_path: str,
+    dataset_config: Dict[str, Any],
 ) -> Dict[str, Any]:
     def _file_signature(path: str) -> Dict[str, Any]:
         resolved = os.path.abspath(path)
@@ -331,6 +334,11 @@ def _factor_input_source_signature(
         },
         "search_range": [int(value) for value in search_range],
         "evaluate_range": [int(value) for value in evaluate_range],
+        "label_boundary": {
+            "label_horizon": label_horizon(dataset_config),
+            **{key: _file_signature(dataset_config[key]) if dataset_config.get(key) else None
+               for key in ("label_available_on_path", "label_calendar_path")},
+        },
     }
 
 
@@ -404,10 +412,14 @@ def read_init_data(
     evaluate_range: List[int],
     index_path: str,
     *,
+    dataset_config: Optional[Dict[str, Any]] = None,
     cache_dir: Optional[str] = None,
     read_cache: bool = False,
     write_cache: bool = False,
 ):
+    label_config = {**(dataset_config or {}), "index_path": index_path,
+                    "search_range": list(search_range), "evaluate_range": list(evaluate_range)}
+    label_horizon(label_config)
     source_signature = None
     started_at = time.monotonic()
     if cache_dir and (read_cache or write_cache):
@@ -418,6 +430,7 @@ def read_init_data(
             search_range,
             evaluate_range,
             index_path,
+            label_config,
         )
     if cache_dir and read_cache and source_signature is not None:
         cached = _read_factor_input_cache(cache_dir, source_signature)
@@ -444,7 +457,7 @@ def read_init_data(
             df.index = pd.MultiIndex.from_arrays([date_int, stock_idx], names=['date', 'stock_code'])
 
     dates = df.index.get_level_values('date').values
-    mask = (dates >= search_range[0]) & (dates < search_range[1])
+    mask = (dates >= search_range[0]) & (dates <= search_range[1])
     train_df = df[mask].sort_index()
     mask = (dates >= evaluate_range[0]) & (dates <= evaluate_range[1])
     inference_df = df[mask].sort_index()
@@ -463,8 +476,9 @@ def read_init_data(
             date_int = pd.to_numeric(date_idx, errors='coerce').astype(int)
             y.index = pd.MultiIndex.from_arrays([date_int, stock_idx], names=['date', 'stock_code'])
 
+    available_on = load_label_availability(label_config, y.index)
     dates = y.index.get_level_values('date').values
-    mask = (dates >= search_range[0]) & (dates < search_range[1])
+    mask = (dates >= search_range[0]) & (dates <= search_range[1])
     y = y[mask]
     y = y.sort_index()
 
@@ -483,9 +497,10 @@ def read_init_data(
             w.index = pd.MultiIndex.from_arrays([date_int, stock_idx], names=['date', 'stock_code'])
 
     dates = w.index.get_level_values('date').values
-    mask = (dates >= search_range[0]) & (dates < search_range[1])
+    mask = (dates >= search_range[0]) & (dates <= search_range[1])
     w = w[mask]
     w = w.sort_index()
+    y, w = mask_labels_at_cutoff(y, w, available_on.reindex(y.index), search_range[1])
 
     index_df = pd.read_csv(index_path)
     index_df["datetime"] = pd.to_datetime(index_df["datetime"])
@@ -514,7 +529,7 @@ def read_init_data(
     index_df = index_df_expanded
 
     dates = index_df.index.get_level_values('date').values
-    mask = (dates >= search_range[0]) & (dates < search_range[1])
+    mask = (dates >= search_range[0]) & (dates <= search_range[1])
     train_index_df = index_df[mask].sort_index()
     mask = (dates >= evaluate_range[0]) & (dates <= evaluate_range[1])
     inference_index_df = index_df[mask].sort_index()

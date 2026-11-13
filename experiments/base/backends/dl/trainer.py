@@ -15,6 +15,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from ...data import load_window_dataset
+from ...label_boundary import split_label_views
 from ...evaluate import compute_metrics, save_predictions
 from .loss import build_loss
 from .model import build_model
@@ -36,13 +37,17 @@ class TimeSeriesDataset(Dataset):
         w_series,
         date_start: int,
         date_end: int,
+        eligible_index=None,
     ):
         self.samples: List[Tuple[str, int, int]] = []
+        eligible = set(eligible_index) if eligible_index is not None else None
         for stock, dates_list in window_dates.items():
             for local_idx, date_value in enumerate(dates_list):
                 if date_value < date_start or date_value > date_end:
                     continue
                 if (date_value, stock) not in y_series.index:
+                    continue
+                if eligible is not None and (date_value, stock) not in eligible:
                     continue
                 self.samples.append((stock, date_value, local_idx))
         self.x_windows = x_windows
@@ -153,19 +158,24 @@ def _eval_epoch(model: torch.nn.Module, loader: DataLoader, loss_fn, device: tor
     return total_loss / max(n_batches, 1)
 
 
-def _build_split_datasets(window_data, split_cfg: dict) -> Dict[str, TimeSeriesDataset]:
+def _build_split_datasets(window_data, split_cfg: dict, views, *, for_fitting=False) -> Dict[str, TimeSeriesDataset]:
     datasets = {}
     for key in ("train_range", "valid_range", "test_range"):
         value = split_cfg.get(key)
         if value is None:
             continue
-        datasets[key.replace("_range", "")] = TimeSeriesDataset(
+        name = key.replace("_range", "")
+        if for_fitting and name == "test":
+            continue
+        view = views[name]
+        datasets[name] = TimeSeriesDataset(
             window_data.x_windows,
             window_data.window_dates,
-            window_data.y,
-            window_data.w,
+            view.y,
+            view.w,
             date_start=int(value[0]),
             date_end=int(value[1]),
+            eligible_index=window_data.y.index[view.eligible_mask] if for_fitting else None,
         )
     return datasets
 
@@ -188,17 +198,19 @@ def run_backend(cfg: dict) -> Dict[str, Any]:
     for split_idx, split_cfg in enumerate(cfg["dataset"]["splits"], start=1):
         split_name = f"split_{split_idx}"
         logger.info("===== %s =====", split_name)
-        datasets = _build_split_datasets(window_data, split_cfg)
+        views = split_label_views(window_data.y, window_data.w, window_data.available_on, split_cfg, cfg["dataset"])
+        datasets = _build_split_datasets(window_data, split_cfg, views)
+        fitting = _build_split_datasets(window_data, split_cfg, views, for_fitting=True)
         train_loader = DataLoader(
-            datasets["train"],
+            fitting["train"],
             batch_size=batch_size,
             shuffle=True,
             num_workers=0,
             collate_fn=_collate_fn,
-            drop_last=True,
+            drop_last=False,
         )
         valid_loader = DataLoader(
-            datasets["valid"],
+            fitting["valid"],
             batch_size=batch_size,
             shuffle=False,
             num_workers=0,
@@ -244,6 +256,7 @@ def run_backend(cfg: dict) -> Dict[str, Any]:
             "best_val_loss": best_val,
             "train_time_sec": round(time.time() - start_time, 2),
             "epoch_logs": epoch_logs,
+            "label_boundary": {name: view.audit for name, view in views.items()},
         }
 
         split_dir = os.path.join(outdir, "fit", split_name)

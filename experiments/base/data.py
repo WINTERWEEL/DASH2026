@@ -12,6 +12,8 @@ from typing import Dict, List, Tuple
 import numpy as np
 import pandas as pd
 
+from .label_boundary import load_label_availability
+
 logger = logging.getLogger(__name__)
 
 
@@ -20,6 +22,7 @@ class TabularDataset:
     X: pd.DataFrame
     y: pd.Series
     w: pd.Series
+    available_on: pd.Series
 
 
 @dataclass
@@ -30,6 +33,7 @@ class WindowDataset:
     all_dates: np.ndarray
     feature_cols: List[str]
     window_dates: Dict[str, List[int]]
+    available_on: pd.Series
 
 
 def _normalise_date_index(df: pd.DataFrame) -> pd.DataFrame:
@@ -66,18 +70,19 @@ def _cross_sectional_standardise(x_frame: pd.DataFrame) -> pd.DataFrame:
     return out.clip(-3, 3).fillna(0.0)
 
 
-def load_aligned_frames(cfg: dict) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def load_aligned_frames(cfg: dict):
     """Load x / y / w parquet files and return aligned frames on a common index."""
     ds_cfg = cfg["dataset"]
     logger.info("Loading x from %s", ds_cfg["x_path"])
     x_raw = _normalise_date_index(pd.read_parquet(ds_cfg["x_path"]))
     y_raw = _normalise_date_index(pd.read_parquet(ds_cfg["y_path"]))
     w_raw = _normalise_date_index(pd.read_parquet(ds_cfg["w_path"]))
+    available_on = load_label_availability(ds_cfg, y_raw.index)
     x_raw, y_raw, w_raw = _align_indices(x_raw, y_raw, w_raw)
     logger.info("Aligned rows: %d", len(x_raw))
     x_raw = _cross_sectional_standardise(x_raw)
     logger.info("Cross-sectional standardisation done")
-    return x_raw, y_raw, w_raw
+    return x_raw, y_raw, w_raw, available_on.reindex(y_raw.index)
 
 
 def _flatten_lookback(
@@ -128,7 +133,7 @@ def _flatten_lookback(
 def load_tabular_dataset(cfg: dict) -> TabularDataset:
     """Build flattened features for sklearn-like backends."""
     ds_cfg = cfg["dataset"]
-    x_raw, y_raw, w_raw = load_aligned_frames(cfg)
+    x_raw, y_raw, w_raw, available_on = load_aligned_frames(cfg)
     lookback = ds_cfg.get("lookback_window", 10)
     dilation = ds_cfg.get("dilation", 1)
     logger.info("Flattening lookback=%d dilation=%d", lookback, dilation)
@@ -138,7 +143,8 @@ def load_tabular_dataset(cfg: dict) -> TabularDataset:
     y_series = y_raw.loc[common].iloc[:, 0]
     w_series = w_raw.loc[common].iloc[:, 0]
     logger.info("Tabular dataset: %d rows, %d features", len(x_flat), x_flat.shape[1])
-    return TabularDataset(X=x_flat, y=y_series, w=w_series)
+    return TabularDataset(X=x_flat, y=y_series, w=w_series,
+                          available_on=available_on.reindex(common))
 
 
 def load_window_dataset(cfg: dict) -> WindowDataset:
@@ -146,7 +152,7 @@ def load_window_dataset(cfg: dict) -> WindowDataset:
     ds_cfg = cfg["dataset"]
     lookback = ds_cfg.get("lookback_window", 10)
     dilation = ds_cfg.get("dilation", 1)
-    x_raw, y_raw, w_raw = load_aligned_frames(cfg)
+    x_raw, y_raw, w_raw, available_on = load_aligned_frames(cfg)
     feature_cols = list(x_raw.columns)
     dates_sorted = np.sort(x_raw.index.get_level_values("date").unique())
     date_to_idx = {date_value: i for i, date_value in enumerate(dates_sorted)}
@@ -201,6 +207,7 @@ def load_window_dataset(cfg: dict) -> WindowDataset:
         all_dates=all_dates,
         feature_cols=feature_cols,
         window_dates=window_dates,
+        available_on=available_on.reindex(common),
     )
 
 

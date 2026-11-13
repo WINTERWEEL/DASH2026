@@ -396,7 +396,11 @@ def _build_container_dataset_mapping(
     mounts: List[str] = []
     container_paths: Dict[str, str] = {}
     container_root = Path("/workspace/run/datasets")
-    for key in include_keys:
+    keys = list(include_keys)
+    for key in ("label_available_on_path", "label_calendar_path"):
+        if dataset_cfg.get(key) and key not in keys:
+            keys.append(key)
+    for key in keys:
         src = Path(dataset_cfg[key]).resolve()
         if not src.exists():
             raise FileNotFoundError(f"Configured dataset path does not exist: {src}")
@@ -468,7 +472,10 @@ def _build_smoke_splits(runtime_cfg: Dict[str, Any], available_dates: List[int],
     base_split = splits[0]
     lookback = int(runtime_cfg.get("dataset", {}).get("lookback_window", 10))
     dilation = int(runtime_cfg.get("dataset", {}).get("dilation", 1))
-    min_required_dates = lookback * dilation + 2
+    from experiments.base.label_boundary import label_horizon
+
+    horizon = label_horizon(runtime_cfg["dataset"])
+    min_required_dates = lookback * dilation + horizon + 2
     target_n_dates = max(int(smoke_num_dates), min_required_dates)
     valid_dates = [
         date_value
@@ -478,9 +485,13 @@ def _build_smoke_splits(runtime_cfg: Dict[str, Any], available_dates: List[int],
     n_dates = min(target_n_dates, len(valid_dates))
     if n_dates <= 0:
         raise ValueError("Unable to build smoke splits because no dates overlap the requested valid range.")
-    start_date = int(valid_dates[0])
-    end_date = int(valid_dates[n_dates - 1])
-    return [{"train_range": [start_date, end_date], "valid_range": [start_date, end_date]}]
+    train_dates = [date for date in available_dates
+                   if int(base_split["train_range"][0]) <= date <= int(base_split["train_range"][1])]
+    train_dates = train_dates[-target_n_dates:]
+    if len(train_dates) <= horizon or n_dates <= horizon:
+        raise ValueError("Smoke train and valid ranges must contain labels mature before their own ends")
+    return [{"train_range": [int(train_dates[0]), int(train_dates[-1])],
+             "valid_range": [int(valid_dates[0]), int(valid_dates[n_dates - 1])]}]
 
 
 def _cleanup_smoke_artifacts(run_dir_path: Path) -> None:

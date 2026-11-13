@@ -13,7 +13,8 @@ from typing import Any, Dict, List
 import numpy as np
 import pandas as pd
 
-from ...data import filter_by_range, load_tabular_dataset
+from ...data import load_tabular_dataset
+from ...label_boundary import split_label_views
 from ...evaluate import compute_metrics, save_predictions
 from .model import build_model
 
@@ -139,8 +140,9 @@ def run_backend(cfg: dict) -> Dict[str, Any]:
     for split_idx, split_cfg in enumerate(cfg["dataset"]["splits"], start=1):
         split_name = f"split_{split_idx}"
         logger.info("===== %s =====", split_name)
-        train_mask = filter_by_range(dates, int(split_cfg["train_range"][0]), int(split_cfg["train_range"][1]))
-        valid_mask = filter_by_range(dates, int(split_cfg["valid_range"][0]), int(split_cfg["valid_range"][1]))
+        views = split_label_views(dataset.y, dataset.w, dataset.available_on, split_cfg, cfg["dataset"])
+        train_mask = views["train"].eligible_mask
+        valid_mask = views["valid"].eligible_mask
 
         x_train, y_train, w_train = x_np[train_mask], y_np[train_mask], w_np[train_mask]
         x_valid, y_valid, w_valid = x_np[valid_mask], y_np[valid_mask], w_np[valid_mask]
@@ -170,23 +172,15 @@ def run_backend(cfg: dict) -> Dict[str, Any]:
         log["train_time_sec"] = round(time.time() - start_time, 2)
         log["split"] = split_name
         log["target_transform"] = target_transform
+        log["label_boundary"] = {name: view.audit for name, view in views.items()}
 
         split_dir = os.path.join(outdir, "fit", split_name)
-        pred_train = _predict(model, x_train)
-        save_predictions(y_train, pred_train, w_train, dates[train_mask], stocks[train_mask], os.path.join(split_dir, "train"))
-        log["train_metrics"] = compute_metrics(y_train, pred_train, w_train, dates[train_mask], stocks[train_mask])
-
-        pred_valid = _predict(model, x_valid)
-        save_predictions(y_valid, pred_valid, w_valid, dates[valid_mask], stocks[valid_mask], os.path.join(split_dir, "valid"))
-        log["valid_metrics"] = compute_metrics(y_valid, pred_valid, w_valid, dates[valid_mask], stocks[valid_mask])
-
-        test_range = split_cfg.get("test_range")
-        if test_range is not None:
-            test_mask = filter_by_range(dates, int(test_range[0]), int(test_range[1]))
-            x_test, y_test, w_test = x_np[test_mask], y_np[test_mask], w_np[test_mask]
-            pred_test = _predict(model, x_test)
-            save_predictions(y_test, pred_test, w_test, dates[test_mask], stocks[test_mask], os.path.join(split_dir, "test"))
-            log["test_metrics"] = compute_metrics(y_test, pred_test, w_test, dates[test_mask], stocks[test_mask])
+        for name, view in views.items():
+            mask = view.row_mask
+            prediction = _predict(model, x_np[mask])
+            labels, weights = view.y.to_numpy(), view.w.to_numpy()
+            save_predictions(labels, prediction, weights, dates[mask], stocks[mask], os.path.join(split_dir, name))
+            log[f"{name}_metrics"] = compute_metrics(labels, prediction, weights, dates[mask], stocks[mask])
 
         all_logs.append(log)
 

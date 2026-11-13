@@ -467,6 +467,8 @@ def preprocess(config: PreprocessConfig) -> dict[str, object]:
         "features": resolved.output_dir / "olhcv_parquet.parquet",
         "targets": resolved.output_dir / "beta_adjusted_return_parquet.parquet",
         "weights": resolved.output_dir / "w_parquet.parquet",
+        "label_availability": resolved.output_dir / "label_available_on.parquet",
+        "label_calendar": resolved.output_dir / "label_calendar.parquet",
         "benchmark": resolved.output_dir / resolved.benchmark_output_name,
         "manifest": resolved.output_dir / "manifest.json",
     }
@@ -480,6 +482,9 @@ def preprocess(config: PreprocessConfig) -> dict[str, object]:
     _atomic_parquet(features, paths["features"])
     _atomic_parquet(targets, paths["targets"])
     _atomic_parquet(weights, paths["weights"])
+    maturity = pd.Series(dates, index=dates, name="available_on").shift(-resolved.label_horizon)
+    _atomic_parquet(maturity.to_frame(), paths["label_availability"])
+    _atomic_parquet(pd.DataFrame({"date": dates}), paths["label_calendar"])
     benchmark_output = benchmark.reindex(dates).reset_index()
     benchmark_output.insert(1, "symbol", resolved.benchmark_symbol)
     benchmark_output = benchmark_output.rename(columns={"date": "datetime"})

@@ -496,6 +496,8 @@ def preprocess(config: PITPreprocessConfig) -> dict[str, object]:
         "features": output_dir / "olhcv_parquet.parquet",
         "targets": output_dir / "beta_adjusted_return_parquet.parquet",
         "weights": output_dir / "w_parquet.parquet",
+        "label_availability": output_dir / "label_available_on.parquet",
+        "label_calendar": output_dir / "label_calendar.parquet",
         "universe": output_dir / "universe_parquet.parquet",
         "membership_intervals": output_dir / "membership_intervals.parquet",
         "benchmark": output_dir / f"{benchmark.lower()}-1d.csv",
@@ -513,6 +515,10 @@ def preprocess(config: PITPreprocessConfig) -> dict[str, object]:
     _atomic_parquet(features, paths["features"])
     _atomic_parquet(targets, paths["targets"])
     _atomic_parquet(weights, paths["weights"])
+    maturity = pd.Series(calculation_timeline, index=calculation_timeline,
+                         name="available_on").shift(-config.target_window)
+    _atomic_parquet(maturity.to_frame(), paths["label_availability"])
+    _atomic_parquet(pd.DataFrame({"date": calculation_timeline}), paths["label_calendar"])
     _atomic_parquet(universe, paths["universe"])
     membership_output_columns = [
         "index_cohort",

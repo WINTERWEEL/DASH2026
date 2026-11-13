@@ -1450,6 +1450,19 @@ def run_experiment(args: argparse.Namespace) -> Dict[str, Any]:
         raise ValueError("run_experiment requires args.protocol_config loaded from CONFIG.YAML.")
     protocol_config = _normalize_protocol_config(protocol_from_args)
     dataset_cfg = protocol_config.get("dataset") or {}
+    from experiments.base.label_boundary import POLICY_VERSION, validate_label_protocol
+
+    validate_label_protocol(dataset_cfg)
+    boundary_policy = {"version": POLICY_VERSION, "dataset": dataset_cfg}
+    boundary_path = os.path.join(output_dir, "label_boundary_policy.json")
+    if resume_requested:
+        if not os.path.isfile(boundary_path):
+            raise ValueError("Cannot resume a run without label-boundary provenance; use a new output_dir")
+        with open(boundary_path, "r", encoding="utf-8") as handle:
+            if json.load(handle) != boundary_policy:
+                raise ValueError("Label-boundary policy or dataset changed; use a new output_dir")
+    else:
+        _write_json(boundary_path, boundary_policy)
 
     # Validate the chosen bins before dataset loading, LLM calls or training.
     map_elite_common_split_names = get_search_common_split_names(protocol_config)
@@ -1565,6 +1578,7 @@ def run_experiment(args: argparse.Namespace) -> Dict[str, Any]:
         search_range,
         evaluate_range,
         index_path,
+        dataset_config=dataset_cfg,
         cache_dir=os.path.join(output_dir, "factor_base", "input_cache"),
         read_cache=resume_requested,
         write_cache=True,

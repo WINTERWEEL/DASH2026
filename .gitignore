@@ -1,5 +1,6 @@
 
-/tests/
+/tests/*
+!/tests/test_label_boundaries.py
 /README0.md
 node_modules/
 .venv/

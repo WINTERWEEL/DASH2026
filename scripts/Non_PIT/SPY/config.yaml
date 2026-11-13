@@ -105,6 +105,9 @@ Variable Split Config:
   min_variable_valid_start_separation_days: 183
 TASK PROTOCOL CONFIG:
   dataset:
+    label_horizon: 5  # Forward-return horizon in trading bars, not calendar days.
+    label_available_on_path: null  # Optional label_available_on.parquet from preprocessing.
+    label_calendar_path: null  # Optional full calendar; otherwise use index_path.
     pit:
       enabled: false
     dilation: 1
